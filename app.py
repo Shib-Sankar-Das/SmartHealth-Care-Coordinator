@@ -40,8 +40,8 @@ def chat_interface(message, history):
         
         # Create or get session
         if not hasattr(chat_interface, 'session_id'):
-            session = session_manager.create_session()
-            chat_interface.session_id = session.session_id
+            session_id = session_manager.create_session()
+            chat_interface.session_id = session_id
             print(f"Created new session: {chat_interface.session_id}")
         
         # Get response from orchestrator agent
