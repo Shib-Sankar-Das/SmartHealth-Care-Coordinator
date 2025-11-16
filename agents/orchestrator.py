@@ -20,7 +20,7 @@ def create_orchestrator_agent(
     client: genai.Client,
     model: str = "gemini-2.0-flash-exp",
     session_manager: Optional[SessionManager] = None
-) -> genai.Agent:
+):
     """
     Create the main orchestrator agent.
     
@@ -37,7 +37,6 @@ def create_orchestrator_agent(
     
     Returns:
         Configured orchestrator agent
-    """
     
     # System instruction for the orchestrator
     system_instruction = """You are the SmartHealth Care Coordinator, an AI assistant helping healthcare providers 
@@ -73,10 +72,9 @@ deliver better patient care. You coordinate multiple specialized agents to handl
 
 Begin each response by understanding what the provider needs, then coordinate the appropriate agents to fulfill the request."""
 
-    # Create the orchestrator agent
-    try:
-        # Define tool for patient info access
-        get_patient_tool = types.Tool(
+    # Define tools for the agent
+    tools = [
+        types.Tool(
             function_declarations=[
                 types.FunctionDeclaration(
                     name="get_patient_info",
@@ -94,64 +92,70 @@ Begin each response by understanding what the provider needs, then coordinate th
                 )
             ]
         )
-        
-        agent = client.adk.agents.create_agent(
-            model=model,
-            name="orchestrator_agent",
-            system_instruction=system_instruction,
-            tools=[get_patient_tool],
-            config={
-                "temperature": 0.7,
-                "top_p": 0.9,
-                "top_k": 40,
-                "max_output_tokens": 2048,
-            }
-        )
-        
-        logger.info(f"Orchestrator agent created with model {model}")
-        
-        # Add custom query method with session support
-        original_query = agent.query
-        
-        def query_with_session(prompt: str, session_id: Optional[str] = None, **kwargs):
-            """Enhanced query method with session management."""
-            # Add to conversation history
-            if session_id and session_manager:
-                session_manager.add_to_history(
-                    session_id=session_id,
-                    role="user",
-                    content=prompt
-                )
-            
-            # Execute query
-            logger.info(f"Processing query: {prompt[:100]}...")
-            response = original_query(prompt, **kwargs)
-            
-            # Save response to history
-            if session_id and session_manager:
-                session_manager.add_to_history(
-                    session_id=session_id,
-                    role="agent",
-                    content=response.text
-                )
-            
-            log_agent_interaction(
-                logger=logger,
-                agent_name="Orchestrator",
-                action="query_processed",
-                details={"session_id": session_id, "response_length": len(response.text)}
-            )
-            
-            return response
-        
-        # Replace query method
-        agent.query = query_with_session
-        
-        return agent
+    ]
     
-    except Exception as e:
-        logger.error(f"Failed to create orchestrator agent: {e}")
-        raise
+    # Create configuration
+    config = types.GenerateContentConfig(
+        temperature=0.7,
+        top_p=0.9,
+        top_k=40,
+        max_output_tokens=2048,
+        system_instruction=system_instruction,
+        tools=tools
+    )
+    
+    # Create a simple agent wrapper
+    class OrchestratorAgent:
+        def __init__(self, client, model, config, session_manager=None):
+            self.client = client
+            self.model = model
+            self.config = config
+            self.session_manager = session_manager
+            
+        def send_message(self, prompt: str, session_id: Optional[str] = None):
+            """Send a message and get response."""
+            try:
+                # Add to conversation history
+                if session_id and self.session_manager:
+                    self.session_manager.add_to_history(
+                        session_id=session_id,
+                        role="user",
+                        content=prompt
+                    )
+                
+                # Generate response
+                logger.info(f"Processing query: {prompt[:100]}...")
+                response = self.client.models.generate_content(
+                    model=self.model,
+                    contents=prompt,
+                    config=self.config
+                )
+                
+                # Save response to history
+                if session_id and self.session_manager:
+                    self.session_manager.add_to_history(
+                        session_id=session_id,
+                        role="agent",
+                        content=response.text
+                    )
+                
+                log_agent_interaction(
+                    logger=logger,
+                    agent_name="Orchestrator",
+                    action="process_query",
+                    details={"prompt_length": len(prompt)}
+                )
+                
+                return response
+                
+            except Exception as e:
+                logger.error(f"Error in orchestrator query: {str(e)}")
+                raise
+    
+    agent = OrchestratorAgent(client, model, config, session_manager)
+    logger.info(f"Orchestrator agent created with model {model}")
+    
+    return agent
 
 
 def create_multi_agent_system(
