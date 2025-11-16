@@ -37,6 +37,7 @@ def create_orchestrator_agent(
     
     Returns:
         Configured orchestrator agent
+    """
     
     # System instruction for the orchestrator
     system_instruction = """You are the SmartHealth Care Coordinator, an AI assistant helping healthcare providers deliver better patient care. You coordinate multiple specialized agents to handle different aspects of healthcare.
