@@ -15,7 +15,7 @@ load_dotenv()
 
 # Initialize the application
 settings = Settings()
-session_manager = SessionManager(settings)
+session_manager = SessionManager(storage_dir="./sessions")
 app = SmartHealthApp(settings, session_manager)
 
 # Initialize agent
