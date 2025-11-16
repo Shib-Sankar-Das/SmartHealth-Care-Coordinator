@@ -109,6 +109,7 @@ with gr.Blocks(
             "What are the allergy information for patient P001?",
             "What's a healthy diet for someone with high blood pressure?"
         ],
+        cache_examples=False,  # Disable caching to avoid quota exhaustion on startup
         title="",
         description="",
         chatbot=gr.Chatbot(
