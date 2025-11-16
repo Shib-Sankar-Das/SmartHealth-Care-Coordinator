@@ -98,7 +98,7 @@ with gr.Blocks(
     ### 🎯 Try These Example Queries:
     """)
     
-    # Chat interface
+    # Chat interface - Updated for Gradio 5.0+
     chatbot = gr.ChatInterface(
         fn=chat_interface,
         examples=[
@@ -111,13 +111,11 @@ with gr.Blocks(
         ],
         title="",
         description="",
-        retry_btn="🔄 Retry",
-        undo_btn="↩️ Undo",
-        clear_btn="🗑️ Clear",
         chatbot=gr.Chatbot(
             height=500,
             show_label=False,
-            avatar_images=(None, "🤖")
+            avatar_images=(None, "🤖"),
+            type="messages"
         ),
     )
     
