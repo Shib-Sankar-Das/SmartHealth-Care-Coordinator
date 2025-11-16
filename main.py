@@ -50,9 +50,13 @@ class SmartHealthApp:
         """Initialize the orchestrator agent."""
         try:
             from google import genai
+            from google.genai import types
             
-            # Initialize Gemini client
-            client = genai.Client(api_key=self.settings.GEMINI_API_KEY)
+            # Initialize Gemini client with v1alpha API for gemini-2.0-flash-exp
+            client = genai.Client(
+                api_key=self.settings.GEMINI_API_KEY,
+                http_options={'api_version': 'v1alpha'}
+            )
             
             # Create orchestrator agent
             self.agent = create_orchestrator_agent(
