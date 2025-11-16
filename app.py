@@ -46,7 +46,21 @@ def chat_interface(message, history):
         
         # Get response from orchestrator agent
         response = app.agent.send_message(message)
-        response_text = response.text if hasattr(response, 'text') else str(response)
+        
+        # Extract text from response safely
+        if hasattr(response, 'text') and response.text:
+            response_text = response.text
+        elif hasattr(response, 'candidates') and response.candidates:
+            # Handle cases where response has function calls or other non-text parts
+            parts = []
+            for candidate in response.candidates:
+                if hasattr(candidate, 'content') and hasattr(candidate.content, 'parts'):
+                    for part in candidate.content.parts:
+                        if hasattr(part, 'text') and part.text:
+                            parts.append(part.text)
+            response_text = ' '.join(parts) if parts else "I processed your request but couldn't generate a text response."
+        else:
+            response_text = "I received your message but couldn't generate a proper response. Please try again."
         
         # Add to session history for persistence
         session_manager.add_to_history(
