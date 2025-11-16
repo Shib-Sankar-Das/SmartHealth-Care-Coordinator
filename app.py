@@ -14,12 +14,14 @@ from services.session_service import SessionManager
 load_dotenv()
 
 # Initialize the application
-settings = Settings()
-session_manager = SessionManager(storage_dir="./sessions")
-app = SmartHealthApp(settings, session_manager)
+app = SmartHealthApp()
 
 # Initialize agent
 app.initialize_agent()
+
+# Get references for convenience
+settings = app.settings
+session_manager = app.session_manager
 
 def chat_interface(message, history):
     """
@@ -43,7 +45,7 @@ def chat_interface(message, history):
             print(f"Created new session: {chat_interface.session_id}")
         
         # Get response from orchestrator agent
-        response = app.orchestrator.send_message(message)
+        response = app.agent.send_message(message)
         response_text = response.text if hasattr(response, 'text') else str(response)
         
         # Add to session history for persistence
