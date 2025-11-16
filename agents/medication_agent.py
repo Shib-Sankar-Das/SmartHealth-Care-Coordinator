@@ -20,7 +20,7 @@ logger = setup_logger(__name__)
 def create_medication_agent(
     client: genai.Client,
     model: str = "gemini-2.0-flash-exp"
-) -> genai.Agent:
+):
     """
     Create the medication management agent.
     

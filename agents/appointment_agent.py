@@ -16,7 +16,7 @@ logger = setup_logger(__name__)
 def create_appointment_agent(
     client: genai.Client,
     model: str = "gemini-2.0-flash-exp"
-) -> genai.Agent:
+):
     """
     Create the appointment scheduling agent.
     
